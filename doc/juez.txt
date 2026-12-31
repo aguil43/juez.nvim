@@ -1,0 +1,78 @@
+*juez.txt*  Juez de programación competitiva para Neovim
+
+==============================================================================
+USO                                                                     *juez*
+
+Abre una solución y escribe `:Juez`. Con `:Juez add` se escriben los casos y con
+`:Juez run` se compila y se prueba. En el panel, `?` muestra las teclas.
+
+                                                                       *:Juez*
+:Juez [toggle]        Abre o cierra el panel. También `open` y `close`.
+:Juez run [n]         Guarda, compila y prueba todos los casos, o el caso {n}.
+:Juez stop            Detiene la prueba.
+:Juez add             Escribe un caso nuevo.
+:Juez paste           Caso nuevo con la entrada del portapapeles; si está
+                      vacío, con lo último copiado en Neovim.
+:Juez edit [n]        Edita un caso.
+:Juez delete [n]      Borra un caso.
+:Juez diff [n]        Compara lo esperado con la salida, con |diff-mode|.
+:Juez limit [ms]      Límite de tiempo del problema.
+:Juez compare {modo} [tolerancia]
+                      Cómo se compara la salida: `lines`, `tokens` o `exact`.
+                      La tolerancia es para los números, con `tokens`.
+
+Sin {n}, el caso es el que está bajo el cursor en el panel.
+
+Al escribir un caso, en modo normal: <Tab> pasa a la otra ventana, `q` guarda y
+cierra, y `Q` cierra sin guardar. `:w` y `:wq` también funcionan.
+
+Los errores de compilación van a la lista |quickfix|.
+
+==============================================================================
+CONFIGURACIÓN                                                     *juez-setup*
+
+No es obligatoria. Estos son los valores normales: >lua
+
+  require('juez').setup({
+    time_limit = 2000,           -- ms, si el problema no tiene otro
+    compile_timeout = 120000,    -- ms
+    output_limit = 16 * 1024 * 1024, -- bytes
+    stack_mb = 256,              -- pila del programa; false: la del sistema
+    compare = 'lines',
+    folder = '.juez',            -- junto al código; con una ruta absoluta,
+                                 -- todos los casos se guardan en ella
+    panel = { width = 48, height = 15, max_lines = 20 },
+    languages = {
+      cpp = {
+        compile = { 'g++', '-std=gnu++20', '-O2', '-Wall', '-Wextra',
+                    '-o', '$program', '$source' },
+        run = { '$program' },
+      },
+      c = {
+        compile = { 'gcc', '-std=gnu17', '-O2', '-Wall', '-Wextra',
+                    '-o', '$program', '$source', '-lm' },
+        run = { '$program' },
+      },
+      python = { run = { 'python3', '$source' } },
+    },
+  })
+<
+Las órdenes se sustituyen enteras. `$source` es el código, `$program` el
+programa compilado y `$dir` la carpeta del código. El nombre de cada lenguaje
+es su 'filetype'. Por ejemplo, para agregar Lua y usar C++23: >lua
+
+  require('juez').setup({
+    languages = {
+      lua = { run = { 'nvim', '-l', '$source' } },
+      cpp = { compile = { 'g++', '-std=gnu++23', '-O2', '-DLOCAL',
+                          '-o', '$program', '$source' } },
+    },
+  })
+<
+Un programa solo se compila otra vez si cambian el código o la orden, o si
+incluye cabeceras propias.
+
+Colores: `JuezAccepted`, `JuezWrong`, `JuezError`, `JuezTime`, `JuezNeutral`,
+`JuezTitle` y `JuezLabel`.
+
+ vim:tw=78:ft=help:norl:
